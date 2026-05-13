@@ -1,0 +1,128 @@
+# Правила проекта — Telegram-миниапка
+
+Это стартер Vibe Coding Academy. Код будет читать ученик и Claude — пиши ясно.
+
+## Стек (НЕ меняем без причины)
+
+- React 18 + TypeScript
+- Vite 5 (билд + dev-сервер)
+- @telegram-apps/sdk-react 3.1.1 (Telegram WebApp)
+- @tanstack/react-query (запросы и кеш)
+- axios (HTTP)
+- react-router-dom 6
+- styled-components (стили)
+- zod (валидация)
+
+Никаких redux, Next.js, tailwind, MUI, Ant Design.
+
+## Структура (FSD-light)
+
+```
+src/
+├── pages/<Name>/      <- роуты приложения. Внутри: <Name>.tsx, style.ts, index.ts, [components/]
+├── providers/         <- глобальные контексты (User, Query, Theme)
+├── features/          <- бизнес-фичи (создание поста, корзина, итд)
+├── entity/            <- сущности (User, Post, Channel...)
+└── shared/
+    ├── api/           <- axios-клиент + методы по доменам (auth.ts, user.ts, posts.ts)
+    ├── hooks/         <- общие хуки
+    ├── types/         <- типы из бэкенда
+    ├── constants/     <- ApiRoutes, AppRoutes, AppQueries
+    └── utils/         <- helpers (formatDate, etc)
+```
+
+Импорты — через alias `@/*`. Никаких `../../../shared`.
+
+## Именование
+
+- Булевы: `isOpen`, `isLoaded`, `hasError`, `isModalOpened`
+- Константы (hardcode): `UPPER_SNAKE_CASE`
+- Словари: `Status<Name>Dictionary`
+- Функции: глагол в начале (`openModal`, `fetchPosts`)
+- useMemo возвращает значение → имя по значению (`filteredPosts`, не `filterPosts`)
+- useCallback возвращает функцию → имя по действию (`handleClick`)
+
+## Правила React
+
+- Деструктуризация пропсов — в теле компонента, не в сигнатуре:
+  ```tsx
+  const Foo: FC<Props> = (props) => {
+    const { name } = props
+    ...
+  }
+  ```
+- Порядок объявления внутри компонента:
+  1. Деструктуризация пропсов
+  2. useState, useRef
+  3. useTranslation, useNavigate, useParams и пр.
+  4. Кастомные хуки нашего проекта
+  5. useEffect
+  6. Вспомогательные функции
+  7. JSX
+- Простые условия всегда оборачиваем в `{ }`:
+  ```ts
+  if (isLoading) {
+    return <Loader />
+  }
+  ```
+- Для нескольких веток условий — `switch(true)` вместо цепочки else if.
+
+## Styled Components
+
+- Кастомные пропсы — с префиксом `$`, чтобы не утекали в DOM:
+  ```ts
+  const Title = styled.h1<{ $isHighlighted?: boolean }>`
+    color: ${({ $isHighlighted }) => ($isHighlighted ? 'red' : 'black')};
+  `
+  ```
+- Стили — в соседнем файле `style.ts`, не inline.
+- Тема — через CSS-переменные `var(--tg-theme-*-color)`.
+
+## API
+
+- Все запросы — через `$api` из `shared/api/config.ts`.
+- Никаких axios-запросов одной строкой:
+  ```ts
+  // плохо
+  return await $api.get(ApiRoutes.Apps).data.data
+  // хорошо
+  const { data } = await $api.get<{ data: IApp[] }>(ApiRoutes.Apps)
+  return data.data
+  ```
+- React Query: queryKey — массив с константой из `shared/constants/queries.ts`.
+
+## Магические числа
+
+- Никаких цифр прямо в коде:
+  ```ts
+  const VIEWABLE_APPS_COUNT = 3
+  if (apps.length > VIEWABLE_APPS_COUNT) { ... }
+  ```
+- Роуты — `AppRoutes`, API — `ApiRoutes`, query-keys — `AppQueries`.
+
+## Безопасность типов (СТРОГО)
+
+Запрещено:
+- `any`
+- `unknown` без явной валидации (zod)
+- `@ts-ignore` и `@ts-expect-error`
+- `// eslint-disable-*`
+
+Всегда:
+- `useState<Type>` — типизируй явно
+- Возвращаемые типы у не-инлайн функций
+
+## Авторизация (не трогай без понимания)
+
+- `mountTgApp()` в `App.tsx` — обязательно вызывать ДО рендера, иначе SDK не работает.
+- `initDataRaw` (raw) — это то что отправляется на бэкенд.
+- `getAuthHeaders()` — собирает заголовок Authorization. НЕ обходи интерсептор.
+- В UserProvider — единая точка авторизации. Все остальные компоненты юзают `useUser()`.
+
+## Чего НЕ делать
+
+- Не комитить `.env`.
+- Не использовать `console.log` в проде (только для отладки).
+- Не править `node_modules`.
+- Не вызывать `fetch`/`axios` в компонентах напрямую. Только через api/.
+- Не использовать `window.Telegram.WebApp.*` напрямую — есть SDK.
