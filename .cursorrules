@@ -15,6 +15,16 @@
 
 Никаких redux, Next.js, tailwind, MUI, Ant Design.
 
+## Окружения
+
+Академия использует три окружения: `dev` | `beta` | `public` (= production).
+- `VITE_ENVIRONMENT` читается из `.env` через `import.meta.env.VITE_ENVIRONMENT`.
+- `VITE_API_URL` — URL бэкенда, разный в каждом окружении.
+- В `dev` mock-юзер работает (если `VITE_LOCAL_TOKEN` пуст). В `beta`/`public` mock запрещён — только реальный initData из Telegram.
+- Никогда не хардкодь URL/токены — всё через `import.meta.env.VITE_*`.
+
+Подробности — `concepts/environments.md` в репозитории академии.
+
 ## Структура (FSD-light)
 
 ```
